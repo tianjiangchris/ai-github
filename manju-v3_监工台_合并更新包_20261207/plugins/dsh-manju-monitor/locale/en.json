@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Manju pipeline monitor",
+    "description": "Scans drama project state (manju-v3; manju-v2 retired) and serves JSON, thumbnails and video for the One-Click Film page."
+  }
+}

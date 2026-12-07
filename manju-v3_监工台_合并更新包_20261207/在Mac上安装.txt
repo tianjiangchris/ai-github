@@ -1,0 +1,10 @@
+这个包装进已经装好的 DeepSeek Harness，给它加上漫剧技能和监工台。
+它不是 DeepSeek Harness 软件本身。请先从 deepseek.com/download 装好桌面版，并打开登录过一次。
+
+安装：
+1. 解压这个压缩包。
+2. 双击「安装更新-macOS.command」。
+3. 窗口出现 [OK] 后，完全退出 DeepSeek Harness，再重新打开。
+4. 第一次安装要在 Harness 里把插件接上：先 @local/dsh-manju-monitor，再 @local/dsh-manju-jianshi。
+
+只想看看会改什么、先不写盘：双击「体检-只检查不改动-macOS.command」。

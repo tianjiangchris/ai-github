@@ -1,0 +1,266 @@
+# -*- coding: utf-8 -*-
+"""资产图审核轮：列出未审图、生成审核批次、提交审核结果、维护审核状态。
+
+用法（在任意会话里跑）：
+  python asset_audit.py --project "<项目路径>" --build-batches "<目录>" --size 8
+  python asset_audit.py --project "<项目路径>" --new --limit 12 --json-out <文件>
+  python asset_audit.py --project "<项目路径>" --commit --input <审核结果.json>
+  python asset_audit.py --project "<项目路径>" --init-state
+  python asset_audit.py --project "<项目路径>" --status
+
+审核结果 JSON 结构：
+  {"issues":[{"sid","phase","level","issue","evidence","fix_hint","confidence"}],
+   "checked_images":[<本次看过的图片绝对路径>]}
+
+注意：本脚本只读图片/提示词/作业，只写 _审查/出图问题.json、_审查/审核状态.json。
+不重出图、不改提示词、不改作业。
+"""
+import os, io, json, argparse, datetime, re
+
+PHASES = ("03_设定图", "04_精修", "05_多状态")
+IMPORT_EXT = (".png", ".jpg", ".jpeg", ".webp")
+STATE_REL = os.path.join("_审查", "审核状态.json")
+ISSUES_REL = os.path.join("_审查", "出图问题.json")
+LEVELS = {"P0": 0, "P1": 1, "P2": 2}
+EXPECT = {
+    ("03_设定图", "C"): "角色设定画报（p2 设计稿）：横版16:9、浅灰白底；左侧约三分之一大幅半身肖像＋角色名大标题＋拼音＋人物短句＋圆形色卡；中部同一角色正/侧/背三视图全身（站姿有张力）；右侧4-6格细节特写带中文小标注；底部3-4张剧情氛围小图。文字、标注、多视图是要求，不算拼版/水印。检查：是否与提示词同一人、同一套造型；服装配色、发型、面部锚点、配饰是否一致；画报排版是否齐全。",
+    ("03_设定图", "P"): "道具设定图：横版16:9 电影感静物，单张、物件完整居中；无文字/水印；形制与剧本/总表一致。",
+    ("03_设定图", "S"): "场景设定图：横版16:9 单张空间照；无人物（剧本要求除外）；透视/家具/光源/时段与提示词一致；提示词禁止可读外文招牌时，画面不得出现清晰可读文字。",
+    ("04_精修", "C"): "角色资产图（精修终稿）：横版16:9、纯白背景、无任何文字/分格线/色卡；左侧上下两张同角色头肩特写（上正面、下90°侧颜）；右侧三个无头隐形人台等距横排（正/侧/背），服装与头肩像同一套；多格是预期版式，不是拼版错误；人台无头正常；姿态中性站姿，不要求动作。检查：是否与 03 设定画报同一人、同一套服装；服装主色/结构/配饰/鞋是否与提示词一致；有无新增设定。",
+    ("04_精修", "P"): "道具精修图：单张、无文字，形制继承 -1。",
+    ("04_精修", "S"): "场景精修图：单张、无文字。",
+    ("05_多状态", "C"): "角色多状态资产图：与 04 精修相同的五元素版式（左侧头肩特写×2＋右侧无头人台×3，纯白、无文字）；多格是预期版式，不是拼版错误；姿态中性站姿，不要求动作。检查：脸是否与终稿同一人；服装/发型是否换成本状态描述（把 -1 的服装带过来算错）；状态痕迹（伤痕/湿身/凌乱等）是否落地。",
+    ("05_多状态", "P"): "道具状态图：单张，形制继承 -1，只改状态；无文字/水印。",
+    ("05_多状态", "S"): "场景状态图：单张空间照；只改状态（时段/损毁等），固定结构不变；无人物（除非剧本要求）。",
+}
+JOB_FILES = {"03_设定图": ("p2.json", "trial_p2.json"), "04_精修": ("p3a.json", "trial_p3a.json"),
+             "05_多状态": ("p3b.json", "p3c.json", "trial_p3b.json")}
+
+
+def read_json(path, default):
+    try:
+        return json.load(io.open(path, encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def write_json(path, data):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    io.open(path, "w", encoding="utf-8").write(json.dumps(data, ensure_ascii=False, indent=1))
+
+
+def load_jobs(project, phase):
+    jobs = {}
+    for name in JOB_FILES.get(phase, ()):
+        data = read_json(os.path.join(project, "_jobs", name), {})
+        for job in data.get("jobs") or []:
+            out = (job.get("out") or "").replace("\\", "/")
+            if out:
+                jobs[out] = job
+    return jobs
+
+
+def load_table(project):
+    rows = {}
+    path = os.path.join(project, "01_总表", "资产总表.md")
+    if not os.path.isfile(path):
+        return rows
+    try:
+        for line in io.open(path, encoding="utf-8"):
+            m = re.match(r"^\|\s*([A-Z]\d{3}-\d+)\s*\|", line)
+            if m:
+                rows[m.group(1)] = line.strip()
+    except Exception:
+        pass
+    return rows
+
+
+def ref_for(project, phase, sid):
+    asset = sid.split("-")[0]
+    if phase == "04_精修":
+        cand = os.path.join(project, "03_设定图", asset + "-1.png")
+        return cand if os.path.isfile(cand) else ""
+    if phase == "05_多状态":
+        for rel in ("04_精修", "03_设定图"):
+            cand = os.path.join(project, rel, asset + "-1.png")
+            if os.path.isfile(cand):
+                return cand
+    return ""
+
+
+def scan(project):
+    table = load_table(project)
+    items = []
+    for phase in PHASES:
+        folder = os.path.join(project, phase)
+        if not os.path.isdir(folder):
+            continue
+        jobs = load_jobs(project, phase)
+        for name in sorted(os.listdir(folder)):
+            if not name.lower().endswith(IMPORT_EXT):
+                continue
+            sid = os.path.splitext(name)[0]
+            image = os.path.join(folder, name)
+            rel = phase + "/" + name
+            job = jobs.get(rel, {})
+            items.append({
+                "sid": sid,
+                "type": sid[0] if sid else "?",
+                "phase": phase,
+                "image": image,
+                "rel": rel,
+                "mtime": int(os.path.getmtime(image)),
+                "size": os.path.getsize(image),
+                "prompt": os.path.join(project, "02_提示词", sid + ".md"),
+                "job_prompt": (job.get("prompt") or ""),
+                "table_row": table.get(sid, ""),
+                "expected": EXPECT.get((phase, sid[0] if sid else "?"), ""),
+                "ref_image": ref_for(project, phase, sid),
+            })
+    return items
+
+
+def load_state(project):
+    state = read_json(os.path.join(project, STATE_REL), {})
+    if not isinstance(state, dict):
+        state = {}
+    state.setdefault("schema", "manju-asset-audit/1")
+    state.setdefault("images", {})
+    return state
+
+
+def is_audited(state, item):
+    rec = state["images"].get(item["rel"])
+    return bool(rec and rec.get("mtime") == item["mtime"] and rec.get("size") == item["size"])
+
+
+def now_text():
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--project", required=True)
+    ap.add_argument("--build-batches")
+    ap.add_argument("--size", type=int, default=8)
+    ap.add_argument("--new", action="store_true")
+    ap.add_argument("--limit", type=int, default=12)
+    ap.add_argument("--json-out")
+    ap.add_argument("--commit", action="store_true")
+    ap.add_argument("--input")
+    ap.add_argument("--init-state", action="store_true")
+    ap.add_argument("--status", action="store_true")
+    args = ap.parse_args()
+    project = os.path.abspath(args.project)
+    state = load_state(project)
+    items = scan(project)
+
+    if args.status:
+        audited = sum(1 for it in items if is_audited(state, it))
+        issues = read_json(os.path.join(project, ISSUES_REL), [])
+        print(json.dumps({
+            "project": project, "images": len(items), "audited": audited,
+            "pending": len(items) - audited, "issues": len(issues) if isinstance(issues, list) else -1,
+            "updated_at": state.get("updated_at", ""),
+        }, ensure_ascii=False, indent=1))
+        return
+
+    if args.init_state:
+        for it in items:
+            state["images"][it["rel"]] = {"mtime": it["mtime"], "size": it["size"], "audited_at": now_text()}
+        state["updated_at"] = now_text()
+        write_json(os.path.join(project, STATE_REL), state)
+        print("marked audited:", len(items))
+        return
+
+    if args.build_batches:
+        outdir = os.path.abspath(args.build_batches)
+        os.makedirs(outdir, exist_ok=True)
+        pending = [it for it in items if not is_audited(state, it)]
+        batches = []
+        for n in range(0, len(pending), max(1, args.size)):
+            chunk = pending[n:n + max(1, args.size)]
+            bid = "v2-%02d" % (len(batches) + 1)
+            payload = {"batch": bid, "project": project, "items": chunk}
+            path = os.path.join(outdir, bid + ".json")
+            write_json(path, payload)
+            batches.append({"id": bid, "file": path, "count": len(chunk), "sids": [x["sid"] for x in chunk]})
+        write_json(os.path.join(outdir, "manifest.json"), batches)
+        print(json.dumps({"pending": len(pending), "batches": batches}, ensure_ascii=False, indent=1))
+        return
+
+    if args.new:
+        pending = [it for it in items if not is_audited(state, it)]
+        take = pending[:max(0, args.limit)]
+        payload = {"project": project, "total": len(items), "pending": len(pending),
+                   "returned": len(take), "remaining": len(pending) - len(take), "items": take}
+        if args.json_out:
+            write_json(args.json_out, payload)
+            print("wrote", args.json_out, "items:", len(take), "remaining:", payload["remaining"])
+        else:
+            print(json.dumps(payload, ensure_ascii=False, indent=1))
+        return
+
+    if args.commit:
+        if not args.input:
+            raise SystemExit("--commit 需要 --input")
+        result = read_json(args.input, {})
+        if isinstance(result, list):
+            result = {"issues": result}
+        rows = result.get("issues") or []
+        path = os.path.join(project, ISSUES_REL)
+        existing = read_json(path, [])
+        if not isinstance(existing, list):
+            existing = []
+        seen = {(x.get("sid"), x.get("phase"), x.get("level"), str(x.get("issue"))[:40]) for x in existing}
+        added = 0
+        for row in rows:
+            if not isinstance(row, dict):
+                continue
+            rec = {
+                "sid": str(row.get("sid") or "").strip(),
+                "phase": str(row.get("phase") or "").strip(),
+                "level": str(row.get("level") or "P1").strip().upper(),
+                "issue": str(row.get("issue") or "").strip(),
+                "evidence": str(row.get("evidence") or "").strip(),
+                "fix_hint": str(row.get("fix_hint") or "").strip(),
+                "confidence": str(row.get("confidence") or "medium").strip().lower(),
+            }
+            if rec["level"] not in LEVELS:
+                rec["level"] = "P1"
+            if not rec["sid"] or not rec["issue"]:
+                continue
+            key = (rec["sid"], rec["phase"], rec["level"], rec["issue"][:40])
+            if key in seen:
+                continue
+            seen.add(key)
+            existing.append(rec)
+            added += 1
+        existing.sort(key=lambda x: (LEVELS.get(x.get("level"), 9), str(x.get("phase")), str(x.get("sid"))))
+        write_json(path, existing)
+        marked = 0
+        by_abs = {os.path.abspath(it["image"]): it for it in items}
+        for image in result.get("checked_images") or []:
+            it = by_abs.get(os.path.abspath(str(image)))
+            if not it:
+                continue
+            state["images"][it["rel"]] = {"mtime": it["mtime"], "size": it["size"], "audited_at": now_text()}
+            marked += 1
+        # 兜底：结果里只给了 sid/phase 的情况
+        if not marked:
+            keys = {(str(row.get("sid")), str(row.get("phase"))) for row in rows if isinstance(row, dict)}
+            for it in items:
+                if (it["sid"], it["phase"]) in keys:
+                    state["images"][it["rel"]] = {"mtime": it["mtime"], "size": it["size"], "audited_at": now_text()}
+                    marked += 1
+        state["updated_at"] = now_text()
+        write_json(os.path.join(project, STATE_REL), state)
+        print(json.dumps({"added_issues": added, "marked_audited": marked,
+                          "total_issues": len(existing), "issues_file": path}, ensure_ascii=False, indent=1))
+        return
+
+    ap.print_help()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,6 @@
+interface:
+  display_name: "男频分镜 V2.2.0"
+  short_description: "V2.2.0｜真人男频一镜一段，正文直接抽卡；一卡后约80%近景与中近景，保叙事省成本"
+  default_prompt: "请用 $male-storyboard-director（男频分镜 V2.2.0），读取现行规则和项目锁，沿用一镜一段及完整原词，按实际一卡位置启用近景＋中近景约80%的省成本模式，保必要动作、证据与兑现，服从硬预算并逐集写查修复核。"
+policy:
+  allow_implicit_invocation: true
