@@ -2,4 +2,4 @@
 2026-12-07
 包内：payload\manju-v3（2026-12-07 版）+ payload\voice-director + skills\manju-v2-jianshi（1.3.6）+ plugins\dsh-manju-jianshi + plugins\dsh-manju-monitor
 安装器：install_all.py（合并）。Windows 监工台走 install.ps1；macOS / Linux 走 install_jianshi.py
-macOS 入口：安装更新-macOS.command（安装）、体检-只检查不改动-macOS.command（只检查）
+macOS 入口：先看 在Mac上安装.txt，再双击 安装更新-macOS.command。只检查用 体检-只检查不改动-macOS.command
