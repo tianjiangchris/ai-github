@@ -1,0 +1,25 @@
+{
+  "name": "@local/dsh-manju-monitor",
+  "version": "1.0.1",
+  "private": true,
+  "description": "漫剧流水线监控 Host：扫描项目状态、按区间输出图片/视频",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "index.js",
+    "manju_status.py",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  }
+}

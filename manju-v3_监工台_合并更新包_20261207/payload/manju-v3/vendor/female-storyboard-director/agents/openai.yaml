@@ -1,0 +1,4 @@
+interface:
+  display_name: "女频分镜"
+  short_description: "真人女频为主、兼容漫剧，细腻拉扯与唯美光影的逐集分镜创作和修订"
+  default_prompt: "使用 $female-storyboard-director，读取我提供的有效剧本与项目约束，完成指定集数的女频分镜；重点落实细腻拉扯、完整台词、对手反应、强侧逆光与发丝光、柔面光和关系连续性。未指定形态时采用真人9:16，交付Markdown。"

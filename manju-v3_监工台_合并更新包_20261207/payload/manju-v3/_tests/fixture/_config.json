@@ -1,0 +1,17 @@
+{
+ "title": "selftest_fixture",
+ "style": "3d",
+ "aspect": "16:9",
+ "genre": "男频",
+ "video": {
+  "model": "star-video2.5",
+  "name": "Seedance 2.5",
+  "resolution": "480p",
+  "ratio": "16:9",
+  "enableSound": "on",
+  "count": 1,
+  "modeType": "mixed2video",
+  "duration_policy": "逐组 20–30s，上限取模型 max",
+  "style_line": "16:9横屏，高精度3D漫剧，次世代PBR材质，电影级CG渲染，柔和体积光。"
+ }
+}

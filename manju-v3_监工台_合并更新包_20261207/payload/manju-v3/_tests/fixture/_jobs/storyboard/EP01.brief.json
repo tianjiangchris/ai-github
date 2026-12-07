@@ -1,0 +1,24 @@
+{
+ "skill": "nanpin-zizhi-fenjing",
+ "skill_path": "C:/Users/Administrator/.workbuddy/skills/nanpin-zizhi-fenjing/SKILL.md",
+ "fallback": false,
+ "skill_print": {
+  "version": "2.2.0",
+  "files": {
+   "SKILL.md": "c11ed4e8bf2de2eec4a1812b633838360cb75597b6cd03044460c3e132619c02",
+   "references/一卡后近景省成本规范.md": "eb1114e7ae43283116f179588c526be45f3eb74c75b8aa73a2a65bba13f79994",
+   "references/单镜抽卡颗粒度与返工防线.md": "f7b078609433b5aaf1f52245c7c10d4fad4f1a1ab2e77cb36aa726b5efd1df10",
+   "references/男频自制分镜标准.md": "f2735cce7cdc83c4fc5cfce340d2f3fcd76abebc0a95be73f37229dadd2a9bd8",
+   "references/类型路由与首集级颗粒度.md": "4d63cfbaaeb2bbfdef3208dc24fd2f6642aba7c0ef381fd272488b3f98d6a5bd",
+   "references/调整溯源与适用边界.md": "d2c3ec51767b0327d6922067a820d324a36c711c243a6a8d0c5703340e678397",
+   "references/逐集表单与提示词示例.md": "ef9557c6528350b5f91d92f45c8b7ce83ade147dc5e6e2232822426a7d5ddb3a",
+   "references/首集观赏任务与弹性预算.md": "35e570434caae9158ac18008632f8479c890d06673d0b0a760c0ea5798896280"
+  }
+ },
+ "template_sha": "4fdd041e9bd27aa1017903014637faad83fdd744d95ed2d81687e1536427522c",
+ "script_sha": "5c93b66e98b08676190d38cde48bb7a6eb8c1d91ef606b3c3dd3a65b3173d2b8",
+ "out_path": "D:/漫剧项目/_售卖验收/出狱赘婿是战神_售卖假跑/06_分镜/EP01.md",
+ "brief_path": "D:/漫剧项目/_售卖验收/出狱赘婿是战神_售卖假跑/_jobs/storyboard/EP01.brief.txt",
+ "brief_sha": "4e0995ba369a52afe9efecd8fa75c803e4af467f44e9f5b052a10ffe67b17533",
+ "rendered_at": "2026-11-26 10:24:39"
+}

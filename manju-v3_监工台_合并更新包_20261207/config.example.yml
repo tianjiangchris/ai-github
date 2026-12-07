@@ -1,0 +1,45 @@
+# 配置示例（写进 profile 的 `cordis.patch.yml`，不要改插件源码）
+
+默认值能覆盖标准安装。只有路径不同才需要加/改下面这些；改完重启 DSH。
+
+```yaml
+# 监工台
+- id: manju-jianshi
+  config:
+    projectRoots:
+      - D:/漫剧项目
+    extraRoots:
+      - D:/漫剧项目/_售卖验收
+    # macOS 没有 D: 盘。不写上面两项时，插件改用 ~/漫剧项目。
+    # 要写死就写成自己的目录，例如 /Users/<你>/漫剧项目。
+    # --- 下面只有默认找不到时才填 ---
+    # jianshiScript: C:/Users/<你>/.dsh/skills/manju-v2-jianshi/scripts/jianshi.py
+    # python: C:/Users/<你>/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe
+    # dataDir: C:/Users/<你>/.dsh/plugin-data/dsh-manju-jianshi
+    # auditLog: C:/Users/<你>/.dsh/plugin-data/dsh-manju-jianshi/巡检记录.md
+    # wbNode: C:/Users/<你>/.workbuddy/binaries/node/versions/<版本>/node.exe
+    # wbCli: D:/program files/wb/WorkBuddy/resources/app.asar.unpacked/cli/dist/codebuddy-lite-wb.mjs
+    # wbSkill: C:/Users/<你>/.workbuddy/skills/manju-v3
+    # dshSkill: C:/Users/<你>/.dsh/skills/manju-v2
+    # wbDb: C:/Users/<你>/.workbuddy/workbuddy.db
+    # wbLog: C:/Users/<你>/.workbuddy/logs
+
+# 产出物数据（监工台依赖）
+- id: manju-monitor
+  config:
+    projectRoots:
+      - D:/漫剧项目
+    # fileRoots:            # 文本读写的允许根
+    #   - D:/编剧项目
+    #   - D:/漫剧项目
+    #   - D:/爆款剧本库
+    # scriptPath: <安装目录>/plugins/dsh-manju-monitor/manju_status.py
+    # python: C:/Users/<你>/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/python/python.exe
+```
+
+说明：
+
+- `projectRoots` 是监工扫描的漫剧项目根；`extraRoots` 是项目根下再套一层子目录的情况（如 `_售卖验收/xxx/yyy`）。
+- `dataDir` 是暂停/手动停止/已解决/对齐状态的存放目录；默认老机器用原 `_jianshi`，新机器用 `~/.dsh/plugin-data/dsh-manju-jianshi`。
+- `wbNode` / `wbCli` 只影响「纠正 wb」「同意下发」；监工判定不依赖它。
+- `wbSkill` / `dshSkill` / `wbDb` / `wbLog` 只在默认路径不对时填；监工判定与版本对齐会用到。

@@ -1,0 +1,6 @@
+- insert:
+    - id: manju-monitor
+      name: '@local/dsh-manju-monitor'
+      config:
+        projectRoots:
+          - D:/漫剧项目

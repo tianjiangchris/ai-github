@@ -1,0 +1,40 @@
+{
+  "name": "@local/dsh-manju-jianshi",
+  "version": "1.3.6",
+  "private": true,
+  "type": "module",
+  "description": "漫剧监工台：manju-v3 流程监工（版本对齐 / 阶段链 / 停点 / 异常），产出物按「一键成片」版式直接浏览。",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "cordis.patch.yml",
+    "index.js",
+    "client.js",
+    "mobile.js",
+    "thumb.js",
+    "mobile-ui/*",
+    "scripts/*",
+    "CHANGELOG.md",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-slots",
+        "@deepseek-ai/dsh-client-locale"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

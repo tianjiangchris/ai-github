@@ -1,0 +1,12 @@
+# dsh-manju-jianshi 1.1.0
+# 默认路径会按当前用户 home 自动推导；如果你的项目根 / WorkBuddy 安装位置不同，再加对应配置：
+#   projectRoots / extraRoots / jianshiScript / python / dataDir / auditLog
+#   wbNode / wbCli / wbSkill / dshSkill / wbDb / wbLog
+- insert:
+    - id: manju-jianshi
+      name: '@local/dsh-manju-jianshi'
+      config:
+        projectRoots:
+          - D:/漫剧项目
+        extraRoots:
+          - D:/漫剧项目/_售卖验收
